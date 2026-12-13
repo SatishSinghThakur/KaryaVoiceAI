@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KaryaVoice AI — Build with Google Gemini</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title-row">
+          <h1>KaryaVoice AI</h1>
+          <span class="gemini-sparkle">✦ Build with Google Gemini</span>
+        </div>
+        <div class="brand-sub">Speak Once. Verify. Execute. • Noise-Resilient Hinglish + Barge-In + Approval-Gated Gateway</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <span id="connectivityPill" class="pill pill-online">● ONLINE (4G/Cloud)</span>
+      <span id="geminiModePill" class="pill pill-gemini">Gemini: Local Fallback</span>
+      <button id="toggleContrastBtn" class="btn btn-dark btn-sm" type="button" title="Toggle Sunlight High-Contrast Mode">☀ Sunlight Mode</button>
+      <button id="toggleOfflineBtn" class="btn btn-dark btn-sm" type="button">Simulate Offline (0 Bars)</button>
+      <button id="openGeminiModalBtn" class="btn btn-dark btn-sm" type="button">✦ Gemini Key</button>
+      <button id="runBenchmarkBtn" class="btn btn-primary btn-sm" type="button">▶ Run 5-Job Benchmark</button>
+      <button id="resetSandboxBtn" class="btn btn-dark btn-sm" type="button">↺ Reset</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stepper" id="processStepper">
+      <div class="step-item" data-step="1"><span class="step-num">01</span><div><strong>SPEAK</strong><span>Noise Filter + VAD</span></div></div>
+      <div class="step-item" data-step="2"><span class="step-num">02</span><div><strong>PARSE</strong><span>Gemini Extraction</span></div></div>
+      <div class="step-item" data-step="3"><span class="step-num">03</span><div><strong>VALIDATE</strong><span>SOP &amp; Stock Check</span></div></div>
+      <div class="step-item" data-step="4"><span class="step-num">04</span><div><strong>PREVIEW</strong><span>Draft Guardrails</span></div></div>
+      <div class="step-item" data-step="5"><span class="step-num">05</span><div><strong>APPROVE</strong><span>HMAC Token Gate</span></div></div>
+      <div class="step-item" data-step="6"><span class="step-num">06</span><div><strong>EXECUTE</strong><span>4-System Commit</span></div></div>
+    </section>
+
+    <section class="grid-main">
+      <!-- LEFT COLUMN: EDGE VOICE STUDIO -->
+      <div class="col-stack">
+        <div class="card card-voice-studio">
+          <div class="card-header">
+            <div class="header-with-orb">
+              <div id="voiceOrb" class="voice-orb orb-idle" aria-hidden="true">
+                <div class="voice-orb-core"></div>
+              </div>
+              <div>
+                <div class="card-kicker">01 Edge Voice PWA • Web Audio DSP + VAD</div>
+                <h2 class="card-title">Field Audio &amp; Barge-In Studio</h2>
+              </div>
+            </div>
+            <span id="vadStatusBadge" class="badge badge-muted">MIC IDLE</span>
+          </div>
+
+          <div class="controls-row primary-voice-controls">
+            <button id="startMicBtn" class="btn btn-primary btn-lg" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+              Tap to Speak (Any Language)
+            </button>
+            <button id="stopMicBtn" class="btn btn-outline" type="button" disabled>■ Stop</button>
+            <button id="bargeInBtn" class="btn btn-danger" type="button" disabled>⚡ Interrupt / Barge-In</button>
+          </div>
+
+          <div class="controls-row dsp-toggles">
+            <button id="toggleNoiseFilterBtn" class="btn btn-success btn-sm" type="button">🛡 Noise Filter: ON (110Hz HPF + Gate)</button>
+            <button id="togglePumpNoiseBtn" class="btn btn-amber btn-sm" type="button">🔊 Inject 78dB Pump Noise</button>
+          </div>
+
+          <div class="audio-canvas-wrap">
+            <div class="canvas-legend">
+              <span><i class="dot dot-raw"></i> Raw Site Audio</span>
+              <span><i class="dot dot-clean"></i> DSP-Cleaned Speech (16kHz WAV)</span>
+            </div>
+            <canvas id="audioCanvas" width="560" height="88"></canvas>
+          </div>
+
+          <div class="metrics-row">
+            <div class="mini-metric">
+              <span>Noise Floor</span>
+              <strong id="metricNoiseFloor">-52.0 dB</strong>
+            </div>
+            <div class="mini-metric">
+              <span>SNR Gain</span>
+              <strong id="metricSnrGain">+16.4 dB</strong>
+            </div>
+            <div class="mini-metric">
+              <span>Barge-In Turn</span>
+              <strong id="metricBargeIn">0 ms</strong>
+            </div>
+            <div class="mini-metric">
+              <span>Edge DSP</span>
+              <strong id="metricEdgeDsp">11 ms</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-kicker">90-Second Demo Scenarios &amp; Transcript</div>
+              <h2 class="card-title">Try Real Site Edge Cases in 1 Click</h2>
+            </div>
+            <select id="languageSelect" class="compact-select" aria-label="Speaking Language">
+              <option value="auto">🌐 Auto-Detect (Global)</option>
+              <optgroup label="India &amp; South Asia">
+                <option value="en-IN" selected>Hinglish / English (en-IN)</option>
+                <option value="hi-IN">Hindi — हिन्दी (hi-IN)</option>
+                <option value="ta-IN">Tamil — தமிழ் (ta-IN)</option>
+                <option value="te-IN">Telugu — తెలుగు (te-IN)</option>
+                <option value="kn-IN">Kannada — ಕನ್ನಡ (kn-IN)</option>
+                <option value="ml-IN">Malayalam — മലയാളം (ml-IN)</option>
+                <option value="mr-IN">Marathi — मराठी (mr-IN)</option>
+                <option value="bn-IN">Bengali — বাংলা (bn-IN)</option>
+                <option value="gu-IN">Gujarati — ગુજરાતી (gu-IN)</option>
+                <option value="pa-IN">Punjabi — ਪੰਜਾਬੀ (pa-IN)</option>
+              </optgroup>
+              <optgroup label="Global Languages">
+                <option value="en-US">English (US — en-US)</option>
+                <option value="en-GB">English (UK — en-GB)</option>
+                <option value="es-ES">Spanish — Español (es-ES)</option>
+                <option value="es-MX">Spanish (LatAm — es-MX)</option>
+                <option value="fr-FR">French — Français (fr-FR)</option>
+                <option value="de-DE">German — Deutsch (de-DE)</option>
+                <option value="pt-BR">Portuguese — Português (pt-BR)</option>
+                <option value="ar-SA">Arabic — العربية (ar-SA)</option>
+                <option value="ja-JP">Japanese — 日本語 (ja-JP)</option>
+                <option value="ko-KR">Korean — 한국어 (ko-KR)</option>
+                <option value="zh-CN">Mandarin — 中文 (zh-CN)</option>
+                <option value="id-ID">Indonesian — Bahasa (id-ID)</option>
+                <option value="vi-VN">Vietnamese — Tiếng Việt (vi-VN)</option>
+                <option value="th-TH">Thai — ไทย (th-TH)</option>
+                <option value="sw-KE">Swahili — Kiswahili (sw-KE)</option>
+                <option value="tr-TR">Turkish — Türkçe (tr-TR)</option>
+                <option value="it-IT">Italian — Italiano (it-IT)</option>
+                <option value="nl-NL">Dutch — Nederlands (nl-NL)</option>
+                <option value="pl-PL">Polish — Polski (pl-PL)</option>
+                <option value="ru-RU">Russian — Русский (ru-RU)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="scenario-grid">
+            <button class="scenario-btn scenario-barge" data-scenario="bargein" type="button">
+              <div class="scenario-top"><span class="sc-icon">⚡</span><strong>1. Noisy Hinglish + Barge-In</strong></div>
+              <span>WO-2048 • ₹1,450 → "wait, ₹1,200 warranty"</span>
+            </button>
+            <button class="scenario-btn scenario-std" data-scenario="standard" type="button">
+              <div class="scenario-top"><span class="sc-icon">🔧</span><strong>2. Standard Motor Repair</strong></div>
+              <span>WO-2049 • Capacitor #108 • ₹950</span>
+            </button>
+            <button class="scenario-btn scenario-warn" data-scenario="stockblock" type="button">
+              <div class="scenario-top"><span class="sc-icon">🛡</span><strong>3. Stock Guardrail Block</strong></div>
+              <span>WO-2051 • 3x SKU-512 (only 1 in van)</span>
+            </button>
+            <button class="scenario-btn scenario-off" data-scenario="offline" type="button">
+              <div class="scenario-top"><span class="sc-icon">📡</span><strong>4. Offline Basement Queue</strong></div>
+              <span>WO-2050 • Stores in IndexedDB at 0 bars</span>
+            </button>
+          </div>
+
+          <label for="transcriptInput">Technician Voice Transcript (Any World Language — editing clears stale previews)</label>
+          <textarea id="transcriptInput" placeholder="Speak or type in any language (Hindi, Hinglish, English, Spanish, French, Arabic, Japanese, Tamil, etc.)..."></textarea>
+
+          <div class="form-grid-2">
+            <div>
+              <label for="workOrderHintSelect">Work Order Context</label>
+              <select id="workOrderHintSelect">
+                <option value="">Auto-detect from speech</option>
+                <option value="WO-2048">WO-2048 (Sharma Agro Farms • Warranty)</option>
+                <option value="WO-2049">WO-2049 (Kisan Dairy Cooperative)</option>
+                <option value="WO-2050">WO-2050 (GreenField Solar • Warranty)</option>
+                <option value="WO-2051">WO-2051 (Patel Krishi Kendra)</option>
+              </select>
+            </div>
+            <div>
+              <label for="idempotencyInput">Idempotency Key (Anti-Duplicate)</label>
+              <input id="idempotencyInput" class="mono" type="text" readonly />
+            </div>
+          </div>
+
+          <div id="bargeInBanner" class="bargein-banner" style="display:none;"></div>
+
+          <div class="controls-row" style="margin-top:14px;">
+            <button id="submitVoiceBtn" class="btn btn-primary btn-lg" type="button">✦ Parse &amp; Ground via Gateway</button>
+            <button id="regenerateKeyBtn" class="btn btn-sm" type="button">↻ New Key</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-kicker">03 Zero-Signal Resilience • IndexedDB</div>
+              <h2 class="card-title">Offline Store-and-Forward Queue</h2>
+            </div>
+            <span id="offlineCountBadge" class="badge badge-muted">0 Queued</span>
+          </div>
+          <p class="helper-copy">
+            In basements or rural zero-signal zones, reports persist safely in IndexedDB with unique idempotency keys and batch-sync automatically on reconnect.
+          </p>
+          <div class="controls-row">
+            <button id="syncOfflineBtn" class="btn btn-success btn-sm" type="button">↑ Reconnect &amp; Sync Queue</button>
+            <button id="replayDuplicateBtn" class="btn btn-sm" type="button">🛡 Test Duplicate Replay Guard</button>
+          </div>
+          <div id="offlineQueueList"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: APPROVAL GATE, TELEMETRY & ERP SANDBOX -->
+      <div class="col-stack">
+        <div class="card card-approval-gate">
+          <div class="card-header">
+            <div>
+              <div class="card-kicker">04–06 Spring Boot Action Gateway • Zero Direct Model-to-DB Writes</div>
+              <h2 class="card-title" id="draftCardTitle">Approval Gate • Awaiting Voice Input</h2>
+            </div>
+            <span id="draftStatusBadge" class="badge badge-muted">IDLE</span>
+          </div>
+
+          <div id="draftEmptyState" class="empty-hero">
+            <div class="empty-icon">🛡</div>
+            <div>
+              <strong>Human-in-the-Loop Safety Gate</strong>
+              <p>Trigger a scenario or tap <em>Tap to Speak</em>. Gemini extracts entities into a verified draft bundle protected by a single-use HMAC approval token before any ERP write happens.</p>
+            </div>
+          </div>
+
+          <div id="draftContent" style="display:none;">
+            <div class="draft-meta-bar">
+              <span class="badge badge-info" id="providerBadge">Provider</span>
+              <span class="meta-chip mono" id="tokenBadge">Token</span>
+              <span class="meta-chip mono" id="draftLatencyBadge">Latency</span>
+              <span class="meta-chip meta-chip-green mono" id="draftCostBadge">Cost</span>
+              <button id="readDraftAloudBtn" class="btn btn-sm" type="button" style="margin-left:auto;">🔊 Read Aloud (Test Barge-In)</button>
+            </div>
+
+            <div id="blockAlertBox" class="block-alert" style="display:none;"></div>
+
+            <div class="section-label">SOP Grounding &amp; Guardrail Checks</div>
+            <div id="validationCheckList" class="check-list"></div>
+
+            <div class="section-label">4 Proposed System Updates</div>
+            <div id="proposedActionList" class="action-list"></div>
+
+            <div id="editDraftPanel" class="edit-panel" style="display:none;">
+              <div class="section-label" style="margin-top:0;">Technician Override / Edit Before Commit</div>
+              <div class="form-grid-2">
+                <div>
+                  <label for="editAmountInput">Billing Amount (₹)</label>
+                  <input id="editAmountInput" type="number" />
+                </div>
+                <div>
+                  <label for="editQtyInput">SKU Quantity</label>
+                  <input id="editQtyInput" type="number" min="1" />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div>
+                  <label for="editFollowUpInput">Follow-Up Date</label>
+                  <input id="editFollowUpInput" type="date" />
+                </div>
+                <div>
+                  <label for="editNotesInput">Technician Notes</label>
+                  <input id="editNotesInput" type="text" />
+                </div>
+              </div>
+            </div>
+
+            <div class="approval-actions">
+              <button id="approveDraftBtn" class="btn btn-success btn-lg" type="button">✓ Approve &amp; Commit 4 Systems</button>
+              <button id="toggleEditDraftBtn" class="btn btn-lg" type="button">✎ Edit</button>
+              <button id="rejectDraftBtn" class="btn btn-danger btn-lg" type="button">✕ Reject</button>
+            </div>
+          </div>
+
+          <div id="executionReceiptBox" class="receipt-box" style="display:none;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-kicker">Measured Performance &amp; Cost Telemetry</div>
+              <h2 class="card-title">Live Latency &amp; Unit Economics Per Job</h2>
+            </div>
+            <button id="copyDeckMetricsBtn" class="btn btn-sm" type="button">📋 Copy PPT Metrics</button>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="tele-box">
+              <span>P50 / P95 Draft Latency</span>
+              <strong id="teleDraftLatency">0 / 0 ms</strong>
+              <small id="teleExtractBreak">Gemini + SOP</small>
+            </div>
+            <div class="tele-box">
+              <span>Barge-In Turnaround</span>
+              <strong id="teleBargeLatency">0 ms</strong>
+              <small>Target &lt; 600 ms</small>
+            </div>
+            <div class="tele-box">
+              <span>Approved Commit</span>
+              <strong id="teleCommitLatency">0 ms</strong>
+              <small>Target &lt; 800 ms</small>
+            </div>
+            <div class="tele-box tele-box-highlight">
+              <span>90s Live Job Unit Cost</span>
+              <strong id="teleUnitCost">$0.024 / ₹2.03</strong>
+              <small id="teleCreditsCapacity">~4,100+ jobs / $100</small>
+            </div>
+          </div>
+          <div id="benchmarkOutput" class="benchmark-output"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-kicker">Grounded Enterprise Connectors</div>
+              <h2 class="card-title">Live ERP &amp; Immutable Audit Sandbox</h2>
+            </div>
+          </div>
+
+          <div class="tabs" id="erpTabs">
+            <button class="tab-btn active" data-tab="workOrders" type="button">Work Orders</button>
+            <button class="tab-btn" data-tab="inventory" type="button">Inventory</button>
+            <button class="tab-btn" data-tab="invoices" type="button">Invoices</button>
+            <button class="tab-btn" data-tab="calendarEvents" type="button">Calendar</button>
+            <button class="tab-btn" data-tab="auditLog" type="button">Audit Trail</button>
+            <button class="tab-btn" data-tab="sopRules" type="button">SOP Rules</button>
+          </div>
+
+          <div id="erpTableWrap" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- GEMINI KEY & LIVE API MODAL -->
+  <div id="geminiModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-header">
+        <h3 style="margin:0;">✦ Google Gemini Integration</h3>
+        <button id="closeGeminiModalBtn" class="btn btn-sm" type="button">Close</button>
+      </div>
+      <p style="font-size:12.5px; color:var(--muted); margin-top:0;">
+        Enter a Google Gemini API key (stored in browser <code>sessionStorage</code> only, sent over <code>X-Gemini-Api-Key</code>) to run live <strong>gemini-3.5-flash-lite</strong> structured extraction + optional <strong>Gemini Live API</strong> WebSocket streaming. Leave blank to use the deterministic local edge parser.
+      </p>
+      <label for="geminiKeyInput">Gemini API Key</label>
+      <input id="geminiKeyInput" type="password" placeholder="AIza... or AQ...." />
+      <div style="margin-top:10px;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input id="enableGeminiLiveWs" type="checkbox" style="width:auto;" />
+          <span>Also connect Gemini Live WebSocket when Mic starts</span>
+        </label>
+      </div>
+      <div class="controls-row" style="margin-top:14px; justify-content:flex-end;">
+        <button id="clearGeminiKeyBtn" class="btn btn-sm" type="button">Clear Key</button>
+        <button id="saveGeminiKeyBtn" class="btn btn-primary btn-sm" type="button">Save Session Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

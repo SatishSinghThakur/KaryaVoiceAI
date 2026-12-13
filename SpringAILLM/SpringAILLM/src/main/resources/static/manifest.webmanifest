@@ -1,0 +1,9 @@
+{
+  "name": "KaryaVoice AI - Field Service Voice Gateway",
+  "short_name": "KaryaVoice AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#1a73e8",
+  "description": "Edge-resilient multilingual voice agent and approval-gated Spring Boot action gateway built with Google Gemini."
+}
